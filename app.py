@@ -16,7 +16,7 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_FILE = BASE_DIR / "outputs" / "fraud_predictions_for_powerbi.csv"
+DATA_FILE = BASE_DIR / "fraud_predictions_for_powerbi.csv"
 
 st.title("🛡️ Banking Fraud Analytics System")
 st.caption("Interactive fraud detection dashboard built with Python, SQL, ML (SMOTE + Random Forest), and Streamlit.")
