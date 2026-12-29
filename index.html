@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banking Fraud Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .btn {
+      background: var(--blue);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-block;
+      border: none;
+      text-decoration: none;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    #status { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.7rem; font-weight: 700; }
+    .text-blue { color: var(--blue); }
+    .text-red { color: var(--red); }
+    .text-amber { color: var(--amber); }
+    .text-green { color: var(--green); }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; font-weight: 600; }
+    .chart-wrap { position: relative; height: 240px; }
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .img-card img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .footer-links {
+      margin-bottom: 10px;
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .footer-links a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Banking Fraud Analytics Dashboard</h1>
+        <p>Dynamic fraud detection analytics, prediction metrics, and visual insights powered by Python, SQL &amp; Power BI</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <label class="btn">
+          Upload CSV
+          <input type="file" id="csvUpload" accept=".csv" style="display:none;" />
+        </label>
+        <a class="btn btn-outline" href="Banking_Fraud_Analysis.pdf" target="_blank">View PDF Report</a>
+      </div>
+    </header>
+
+    <div id="status">Loading live predictions from fraud_predictions_for_powerbi.csv...</div>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Total Records</div>
+        <div class="kpi-value text-blue" id="kpi-total">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Columns Analyzed</div>
+        <div class="kpi-value text-green" id="kpi-cols">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Flagged / Fraud Cases</div>
+        <div class="kpi-value text-red" id="kpi-fraud">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Fraud Rate</div>
+        <div class="kpi-value text-amber" id="kpi-rate">—</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card">
+        <h2>Actual vs Predicted / Class Distribution</h2>
+        <div class="chart-wrap"><canvas id="distChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Preview Metrics Overview</h2>
+        <div class="chart-wrap"><canvas id="metricChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="img-grid">
+      <div class="card img-card">
+        <h2>Fraud by Hour</h2>
+        <img src="fraud_by_hour.png" alt="Fraud by Hour" />
+      </div>
+      <div class="card img-card">
+        <h2>Precision-Recall Curve</h2>
+        <img src="precision_recall_curve.png" alt="Precision-Recall Curve" />
+      </div>
+      <div class="card img-card">
+        <h2>Transactions by Amount Bin</h2>
+        <img src="transactions_by_amount_bin.png" alt="Transactions by Amount Bin" />
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Sample Dataset Preview (First 15 Rows)</h2>
+      <div class="table-wrap">
+        <table id="preview-table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-links">
+        <a href="https://ai-financial-analysis-amber.vercel.app/" target="_blank">Portfolio</a>
+        <a href="https://www.linkedin.com/in/prathamesh-thakare-4479932b1" target="_blank">LinkedIn</a>
+        <a href="https://ai-financial-analysis-amber.vercel.app/Prathamesh_Thakare_Resume.pdf" target="_blank">Resume</a>
+        <a href="https://github.com/prathamesh-thakare47/banking-fraud-analytics" target="_blank">GitHub</a>
+      </div>
+      Banking Fraud Analytics · Built by Prathamesh P. Thakare
+    </footer>
+  </div>
+
+  <script>
+    let distChart = null, metricChart = null;
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return { headers: [], rows: [] };
+      const splitLine = (line) => {
+        const res = [];
+        let cur = "", inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQ = !inQ;
+          else if (ch === ',' && !inQ) { res.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      };
+      const headers = splitLine(lines[0]);
+      const rows = lines.slice(1).map((line) => {
+        const vals = splitLine(line);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
+        return obj;
+      });
+      return { headers, rows };
+    }
+
+    function render(data, label) {
+      const { headers, rows } = data;
+      document.getElementById("kpi-total").textContent = rows.length.toLocaleString("en-IN");
+      document.getElementById("kpi-cols").textContent = headers.length;
+
+      const fraudCol = headers.find((h) => /fraud|pred|class|label/i.test(h));
+      let fraudCount = 0;
+      const dist = {};
+      if (fraudCol) {
+        rows.forEach((r) => {
+          const v = String(r[fraudCol]).trim();
+          dist[v] = (dist[v] || 0) + 1;
+          if (v === "1" || v.toLowerCase() === "fraud" || v.toLowerCase() === "true") fraudCount++;
+        });
+      }
+      document.getElementById("kpi-fraud").textContent = fraudCol ? fraudCount.toLocaleString("en-IN") : "N/A";
+      document.getElementById("kpi-rate").textContent =
+        fraudCol && rows.length ? ((fraudCount / rows.length) * 100).toFixed(2) + "%" : "N/A";
+
+      document.getElementById("status").textContent =
+        `Loaded ${rows.length.toLocaleString("en-IN")} records (${headers.length} columns) from ${label}.`;
+
+      const ctx1 = document.getElementById("distChart");
+      if (distChart) distChart.destroy();
+      const distLabels = Object.keys(dist).slice(0, 6);
+      distChart = new Chart(ctx1, {
+        type: "doughnut",
+        data: {
+          labels: distLabels.length ? distLabels : ["Records"],
+          datasets: [{
+            data: distLabels.length ? distLabels.map((k) => dist[k]) : [rows.length],
+            backgroundColor: ["#22c55e", "#ef4444", "#f59e0b", "#3b82f6", "#a855f7", "#14b8a6"]
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } } }
+      });
+
+      const ctx2 = document.getElementById("metricChart");
+      if (metricChart) metricChart.destroy();
+      metricChart = new Chart(ctx2, {
+        type: "bar",
+        data: {
+          labels: ["Total Records", "Normal / Other", "Flagged / Fraud"],
+          datasets: [{
+            label: "Count",
+            data: [rows.length, Math.max(0, rows.length - fraudCount), fraudCount],
+            backgroundColor: ["#3b82f6", "#22c55e", "#ef4444"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } }
+          }
+        }
+      });
+
+      const thead = document.querySelector("#preview-table thead");
+      const tbody = document.querySelector("#preview-table tbody");
+      const showCols = headers.slice(0, 8);
+      thead.innerHTML = "<tr>" + showCols.map((h) => `<th>${h}</th>`).join("") + "</tr>";
+      tbody.innerHTML = rows.slice(0, 15).map((r) =>
+        "<tr>" + showCols.map((h) => `<td>${r[h]}</td>`).join("") + "</tr>"
+      ).join("");
+    }
+
+    fetch("fraud_predictions_for_powerbi.csv")
+      .then((res) => res.text())
+      .then((text) => render(parseCSV(text), "fraud_predictions_for_powerbi.csv"))
+      .catch(() => {
+        document.getElementById("status").textContent =
+          "Could not load fraud_predictions_for_powerbi.csv automatically. Use Upload CSV above to view live data.";
+      });
+
+    document.getElementById("csvUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => render(parseCSV(ev.target.result), file.name);
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>
